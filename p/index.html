@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A pick for you on VouchTV</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:site_name" content="VouchTV">
+<meta property="og:title" content="A film for you, vouched by a friend.">
+<meta property="og:description" content="Algorithms recommend. People vouch.">
+<meta property="og:image" content="https://vouchtv.com/og-invite.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  body{margin:0;background:#12100e;color:#e8e2d6;font-family:Georgia,'Times New Roman',serif;
+       display:flex;min-height:100vh;align-items:center;justify-content:center}
+  main{padding:2rem 1.5rem;max-width:32rem;width:100%;box-sizing:border-box}
+  .kicker{color:#b08d3f;font-size:.78rem;letter-spacing:.3em;text-transform:uppercase;margin-bottom:1rem}
+  h1{font-weight:400;font-size:2.1rem;line-height:1.15;margin:.2rem 0 .3rem}
+  .year{color:#8a8172;font-size:1rem;margin-bottom:1.1rem}
+  .from{color:#cfc6b4;font-size:1.05rem;margin:0 0 1rem}
+  .why{background:#1d1a16;border-radius:.4rem;padding:1rem 1.1rem;font-size:1.05rem;line-height:1.5;margin:0 0 1.4rem}
+  .also{color:#8a8172;font-size:.72rem;letter-spacing:.25em;text-transform:uppercase;margin:1.2rem 0 .5rem}
+  ul{list-style:none;padding:0;margin:0 0 1.6rem}
+  li{margin:.45rem 0;line-height:1.35}
+  li b{font-weight:400;color:#e8e2d6} li span{display:block;color:#8a8172;font-size:.88rem}
+  .button{display:block;text-align:center;background:#b08d3f;color:#12100e;text-decoration:none;
+          font-size:.85rem;letter-spacing:.18em;text-transform:uppercase;padding:1rem;border-radius:.2rem;margin:1.4rem 0 1rem}
+  p{color:#cfc6b4;line-height:1.6;font-size:1rem}
+  .quiet{font-size:.88rem;color:#8a8172}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">A pick for you</div>
+  <div id="loading"><p class="quiet">Opening…</p></div>
+
+  <div id="pick" class="hidden">
+    <h1 id="title"></h1>
+    <div class="year" id="year"></div>
+    <p class="from" id="from"></p>
+    <div class="why hidden" id="why"></div>
+    <div id="curators" class="hidden">
+      <div class="also">Also chosen by</div>
+      <ul id="curatorList"></ul>
+    </div>
+    <div id="open">
+      <a class="button" id="keep" href="#">Keep this pick in Vouch</a>
+      <p id="howto">Vouch is in beta on iPhone. Install it, then come back to this message
+         and tap the link again. The pick will be waiting, and keeping it makes you
+         and <span class="sender"></span> friends on Vouch.</p>
+      <p class="quiet" id="notIphone">Vouch is iPhone-only for now. Open this link on an iPhone to keep the pick.</p>
+    </div>
+    <div id="kept" class="hidden">
+      <p>Someone has already kept this link. If you have Vouch, you can still find this film there.</p>
+    </div>
+  </div>
+
+  <div id="expired" class="hidden">
+    <h1>This link has expired.</h1>
+    <p>Pick links stay open for 30 days. Ask the person who sent it for a new one.</p>
+  </div>
+  <div id="gone" class="hidden">
+    <h1>This link isn't open any more.</h1>
+    <p>The person who sent it may have taken it back.</p>
+  </div>
+  <div id="failed" class="hidden">
+    <h1>Couldn't open this pick.</h1>
+    <p>Check your connection and try the link again.</p>
+  </div>
+
+  <p class="quiet" style="margin-top:2rem"><a href="/" style="color:#8a8172">VouchTV</a> &middot; algorithms recommend, people vouch.</p>
+</main>
+<script>
+  // The install link: the beta's public TestFlight link (D-179 ⑤), set when it exists.
+  var INSTALL_URL = "";
+  var PEEK = "https://jjpxdqebmvivkqsquvcy.supabase.co/functions/v1/pick-peek";
+
+  function show(id){ document.getElementById(id).classList.remove('hidden'); }
+  function hide(id){ document.getElementById(id).classList.add('hidden'); }
+  function text(id, s){ document.getElementById(id).textContent = s; }
+
+  var isIphone = /iPhone|iPod/.test(navigator.userAgent);
+  var m = location.hash.match(/^#([0-9a-fA-F]{32})$/) ||
+          location.search.match(/[?&]c=([0-9a-fA-F]{32})(?:&|$)/);
+
+  if (!m) { hide('loading'); show('gone'); }
+  else {
+    fetch(PEEK, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ code: m[1].toLowerCase() }) })
+      .then(function (r) {
+        if (r.status === 404) return { pick: null };
+        if (!r.ok) throw new Error('status ' + r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        hide('loading');
+        var p = d.pick;
+        if (!p) { show('gone'); return; }
+        if (p.state === 'expired') { show('expired'); return; }
+        var sender = p.sender_name || 'A friend';
+        text('title', p.title || 'A film');
+        text('year', p.year ? String(p.year) : '');
+        text('from', 'From ' + sender);
+        document.querySelectorAll('.sender').forEach(function (e) { e.textContent = sender; });
+        if (p.why) { text('why', p.why); show('why'); }
+        var cs = p.curators || [];
+        if (cs.length) {
+          var ul = document.getElementById('curatorList');
+          cs.forEach(function (c) {
+            var li = document.createElement('li');
+            var b = document.createElement('b'); b.textContent = c.name; li.appendChild(b);
+            var line = [c.source, c.year].filter(Boolean).join(', ');
+            if (line) { var s = document.createElement('span'); s.textContent = line; li.appendChild(s); }
+            ul.appendChild(li);
+          });
+          show('curators');
+        }
+        if (p.state === 'kept') { hide('open'); show('kept'); }
+        var keep = document.getElementById('keep');
+        if (!isIphone) { hide('keep'); hide('howto'); }
+        else {
+          hide('notIphone');
+          if (INSTALL_URL) keep.href = INSTALL_URL; else hide('keep');
+        }
+        show('pick');
+      })
+      .catch(function () { hide('loading'); show('failed'); });
+  }
+</script>
+</body>
+</html>

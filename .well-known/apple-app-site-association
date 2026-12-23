@@ -2,14 +2,25 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["KXKK88582F.com.rogerbarton.vouch"],
+        "appIDs": [
+          "KXKK88582F.com.rogerbarton.vouch"
+        ],
         "components": [
-          { "/": "/i/*", "comment": "friend invite links" }
+          {
+            "/": "/i/*",
+            "comment": "friend invite links"
+          },
+          {
+            "/": "/p/*",
+            "comment": "picks sent by link (D-179)"
+          }
         ]
       }
     ]
   },
   "webcredentials": {
-    "apps": ["KXKK88582F.com.rogerbarton.vouch"]
+    "apps": [
+      "KXKK88582F.com.rogerbarton.vouch"
+    ]
   }
 }
